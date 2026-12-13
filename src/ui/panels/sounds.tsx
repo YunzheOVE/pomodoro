@@ -8,7 +8,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { Slider } from "@base-ui/react/slider";
-import { Switch } from "@base-ui/react/switch";
 import { Tabs } from "@base-ui/react/tabs";
 import { AudioLines, Bug, CloudRain, Coffee, FileAudio, Flame, Link2, Music2, RotateCw, TrainFront, Volume2, Waves, Wind, X } from "lucide-react";
 import { DEFAULT_SOUNDS, type SoundId, type Sounds } from "@/core/schema";
@@ -31,6 +30,8 @@ import {
   useSounds,
 } from "@/store/sounds";
 import { panelOpenStore } from "../sound-host";
+import { SegmentedTabs } from "../segmented";
+import { Toggle } from "../toggle";
 import { ON_LEVEL, activePreset, effective, isOn, linkState, pct } from "./sounds-mix";
 
 const ICONS: Record<SoundId, typeof CloudRain> = {
@@ -87,19 +88,7 @@ export function SoundsPanel() {
       }}
       className="grid gap-4"
     >
-      <Tabs.List aria-label="Sounds sections" className="relative grid w-full grid-cols-2 rounded-full bg-ink/8 p-1 sm:w-60">
-        <Tabs.Indicator className="absolute top-1 bottom-1 left-0 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] rounded-full bg-sheet shadow-[0_1px_2px_rgb(20_24_51/0.12),0_2px_8px_-2px_rgb(20_24_51/0.18)] transition-[translate,width] duration-200 ease-[var(--ease-out)]" />
-        {TABS.map((t) => (
-          <Tabs.Tab
-            key={t.id}
-            value={t.id}
-            data-sounds-tab={t.id}
-            className="relative z-[1] h-8 rounded-full text-panel-control font-medium text-sheet-muted transition-[color,scale] duration-150 ease-[var(--ease-out)] hover:text-sheet-ink active:scale-[0.96] data-[active]:font-bold data-[active]:text-sheet-ink"
-          >
-            {t.label}
-          </Tabs.Tab>
-        ))}
-      </Tabs.List>
+      <SegmentedTabs label="Sounds sections" tabs={TABS} attr="data-sounds-tab" width="min-[420px]:w-48" />
       <Tabs.Panel value="mix" className="grid gap-3.5 outline-none sm:grid-cols-[minmax(0,3fr)_minmax(0,4fr)] sm:grid-rows-[auto_1fr] sm:items-start sm:gap-x-6">
         <Group label="Volume">
           <Row icon={Volume2} name="Master volume" on>
@@ -139,7 +128,7 @@ export function SoundsPanel() {
         <div className="border-t border-sheet-line pt-2.5 sm:col-start-1">
           <div className="flex min-h-9 items-center justify-between gap-3 text-panel-body">
             <span aria-hidden="true">Pause sounds on breaks</span>
-            <Toggle checked={sounds.pauseOnBreak} onChange={setPauseOnBreak} label="Pause sounds on breaks" />
+            <Toggle checked={sounds.pauseOnBreak} onCheckedChange={setPauseOnBreak} aria-label="Pause sounds on breaks" />
           </div>
         </div>
       </Tabs.Panel>
@@ -190,23 +179,10 @@ function Row(props: { icon: typeof CloudRain; name: string; on: boolean; toggle?
       </span>
       <div className="flex h-9 min-w-0 items-center justify-between gap-2">
         <span data-sound-name className="min-w-0 text-panel-body leading-tight font-semibold">{name}</span>
-        {toggle && <Toggle checked={on} onChange={toggle} label={`${name} on`} />}
+        {toggle && <Toggle checked={on} onCheckedChange={toggle} aria-label={`${name} on`} />}
       </div>
       <div className={failed ? "col-span-2 col-start-2" : "min-w-0"}>{children}</div>
     </div>
-  );
-}
-
-function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <Switch.Root
-      checked={checked}
-      onCheckedChange={(v) => onChange(v)}
-      aria-label={label}
-      className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-[1.5px] border-sheet-ink bg-sheet-line/60 transition-colors duration-200 after:absolute after:-inset-2 data-[checked]:bg-ink"
-    >
-      <Switch.Thumb className="block size-5 translate-x-[3px] rounded-full border-[1.5px] border-sheet-ink bg-paper shadow-[0_1px_0_rgb(20_24_51/0.35)] transition-[translate,background-color] duration-200 ease-[var(--ease-out)] data-[checked]:translate-x-[21px] data-[checked]:border-ochre data-[checked]:bg-ochre" />
-    </Switch.Root>
   );
 }
 
@@ -222,12 +198,12 @@ function Level({ label, value, onChange }: { label: string; value: number; onCha
         onValueChange={(v) => onChange((Array.isArray(v) ? v[0] : v) / 100)}
         thumbAlignment="edge"
       >
-        <Slider.Control className="flex h-9 w-full touch-none items-center select-none">
-          <Slider.Track className="relative h-[5px] w-full rounded-full bg-sheet-line">
+        <Slider.Control className="group/level flex h-9 w-full cursor-pointer touch-none items-center select-none">
+          <Slider.Track className="relative h-[5px] w-full rounded-full bg-sheet-line transition-colors duration-150 group-hover/level:bg-[#d3c5a6]">
             <Slider.Indicator className="rounded-full bg-ink" />
             <Slider.Thumb
               getAriaLabel={() => label}
-              className="block size-[18px] rounded-full border-[1.5px] border-sheet-ink bg-paper shadow-[0_1px_0_rgb(20_24_51/0.35)] transition-[scale] duration-150 ease-[var(--ease-out)] after:absolute after:-inset-3 active:scale-110 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sheet-ink"
+              className="block size-[18px] cursor-grab rounded-full border-[1.5px] border-sheet-ink bg-paper shadow-[0_1px_0_rgb(20_24_51/0.35)] transition-[scale,box-shadow] duration-150 ease-[var(--ease-out)] after:absolute after:-inset-3 group-hover/level:scale-110 group-hover/level:shadow-[0_1px_0_rgb(20_24_51/0.35),0_0_0_5px_rgb(31_37_71/0.1)] active:scale-115 active:cursor-grabbing has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sheet-ink"
             />
           </Slider.Track>
         </Slider.Control>
@@ -357,7 +333,7 @@ function LinkField({ link, failed }: { link: string; failed: boolean }) {
       <label htmlFor={id} className="sr-only">
         YouTube or Spotify link
       </label>
-      <div className="flex h-11 items-center gap-2 rounded-[12px] border-[1.5px] border-sheet-ink/70 bg-paper px-3 focus-within:border-sheet-ink aria-[invalid=true]:border-rust" aria-invalid={state === "invalid"}>
+      <div className="flex h-11 cursor-text items-center gap-2 rounded-[12px] border-[1.5px] border-sheet-ink/45 bg-paper px-3 transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out)] focus-within:border-sheet-ink hover:border-sheet-ink/80 aria-[invalid=true]:border-rust" aria-invalid={state === "invalid"}>
         {state === "ok" ? <AudioLines aria-hidden="true" className="size-4 shrink-0" /> : <Link2 aria-hidden="true" className="size-4 shrink-0 text-sheet-muted" />}
         <input
           id={id}

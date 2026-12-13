@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
-import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import { Tabs } from "@base-ui/react/tabs";
 import {
   Armchair,
@@ -33,6 +32,7 @@ import {
 import { DEFAULT_PET, PET_KINDS, PET_META, type PetKind } from "@/core/pet";
 import { applyDecorPreset, updateDecor, useDecor } from "@/store/decor";
 import { setPet, usePet } from "@/store/pet";
+import { Toggle } from "../toggle";
 
 type Category = "presets" | "pet" | "chair" | "rug" | "desk" | "curtains" | "leftWall" | "rightWall" | "sill" | "hearth";
 
@@ -93,6 +93,7 @@ const PRESET_NOTE: Record<string, string> = {
 };
 
 let lastCategory: Category = "presets";
+const EXIT_MS = 150;
 
 export function DecorTray({ open, onClose }: { open: boolean; onClose: () => void }) {
   const decor = useDecor() ?? DEFAULT_DECOR;
@@ -116,7 +117,16 @@ export function DecorTray({ open, onClose }: { open: boolean; onClose: () => voi
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  // stay mounted while sliding away, so closing matches the sheets instead of vanishing
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+  useEffect(() => {
+    if (open || !mounted) return;
+    const id = window.setTimeout(() => setMounted(false), EXIT_MS);
+    return () => window.clearTimeout(id);
+  }, [open, mounted]);
+
+  if (!mounted) return null;
 
   return (
     <section
@@ -124,7 +134,9 @@ export function DecorTray({ open, onClose }: { open: boolean; onClose: () => voi
       role="region"
       aria-label="Decor"
       data-decor-tray
-      className="nook-panel motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-3 motion-safe:duration-200 motion-safe:ease-[var(--ease-out)]"
+      data-closing={!open || undefined}
+      inert={!open}
+      className={`nook-panel ${open ? "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-3 motion-safe:duration-200" : "pointer-events-none motion-safe:animate-out motion-safe:fade-out-0 motion-safe:slide-out-to-bottom-3 motion-safe:duration-150 motion-safe:fill-mode-forwards motion-reduce:hidden"} motion-safe:ease-[var(--ease-out)]`}
     >
       <Tabs.Root
         value={category}
@@ -264,15 +276,7 @@ function SwitchChip({ label, checked, onChange }: { label: string; checked: bool
   const labelId = `${id}-label`;
   return (
     <div className="flex h-9 items-center gap-2.5">
-      <SwitchPrimitive.Root
-        id={id}
-        aria-labelledby={labelId}
-        checked={checked}
-        onCheckedChange={onChange}
-        className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-ink/18 transition-colors duration-200 data-[checked]:bg-rust"
-      >
-        <SwitchPrimitive.Thumb className="block size-[18px] translate-x-[3px] rounded-full bg-paper shadow-[0_1px_3px_rgb(20_24_51/0.35)] transition-transform duration-200 ease-[var(--ease-out)] data-[checked]:translate-x-[23px]" />
-      </SwitchPrimitive.Root>
+      <Toggle id={id} aria-labelledby={labelId} checked={checked} onCheckedChange={onChange} />
       <label id={labelId} htmlFor={id} className="cursor-pointer text-panel-control font-medium">
         {label}
       </label>

@@ -327,13 +327,16 @@ export const layers: Layer<CabinFrame>[] = [
     motion: true,
     draw: (c, f, t, l) => snow(c, geo(l).panes, geo(l).win, v(f, "snow"), t / 1000),
   },
-  { id: "room", still: true, motion: false, draw: (c, _f, _t, l) => drawRoom(c, geo(l), l.decor ?? DEFAULT_DECOR) },
+  // The sashes, the drift on the sill and the snow blowing in sit behind the room layer, which
+  // has the window cut out of it: the curtains, the sill decor and the lantern on the desk stay
+  // in front of the window instead of being buried under drift and swinging glass.
   {
     id: "sashes",
     still: false,
     motion: true,
     draw: (c, f, t, l) => drawSashes(c, geo(l), v(f, "windowOpen"), v(f, "drift"), t / 1000),
   },
+  { id: "room", still: true, motion: false, draw: (c, _f, _t, l) => drawRoom(c, geo(l), l.decor ?? DEFAULT_DECOR) },
   {
     id: "pet",
     still: false,

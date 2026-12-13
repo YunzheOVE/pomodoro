@@ -5,7 +5,6 @@
 import { useState } from "react";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
-import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import { Tabs } from "@base-ui/react/tabs";
 import {
   Bell,
@@ -25,6 +24,8 @@ import { chime } from "@/audio/chime";
 import { CHIMES, LIMITS, type ChimeId, type Mode, type Settings } from "@/core/schema";
 import { isStorageBlocked, useSettings } from "@/store/nook";
 import { resetSettings, updateSettings } from "@/store/settings";
+import { SegmentedTabs } from "../segmented";
+import { Toggle } from "../toggle";
 
 const CHIME_LABELS: Record<ChimeId, string> = { wind: "Wind chime", bell: "Bell", bowl: "Bowl", off: "Off" };
 const LENGTHS: { mode: Mode; label: string; step: number }[] = [
@@ -75,19 +76,7 @@ export function SettingsPanel() {
         }}
         className="grid gap-3 sm:gap-4"
       >
-        <Tabs.List aria-label="Settings sections" className="relative grid grid-cols-3 rounded-full bg-ink/8 p-1 sm:max-w-[360px]">
-          <Tabs.Indicator className="absolute top-1 bottom-1 left-0 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] rounded-full bg-sheet shadow-[0_1px_2px_rgb(20_24_51/0.12),0_2px_8px_-2px_rgb(20_24_51/0.18)] transition-[translate,width] duration-200 ease-[var(--ease-out)]" />
-          {TABS.map((t) => (
-            <Tabs.Tab
-              key={t.id}
-              value={t.id}
-              data-settings-tab={t.id}
-              className="relative z-[1] h-8 rounded-full text-panel-control font-medium text-sheet-muted transition-[color,scale] duration-150 ease-[var(--ease-out)] hover:text-sheet-ink active:scale-[0.96] data-[active]:font-bold data-[active]:text-sheet-ink"
-            >
-              {t.label}
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
+        <SegmentedTabs label="Settings sections" tabs={TABS} attr="data-settings-tab" width="min-[420px]:w-[16.5rem]" />
 
         <Tabs.Panel value="timer" className="grid gap-3.5 outline-none">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
@@ -189,15 +178,7 @@ function SwitchRow(props: { icon: LucideIcon; label: string; hint?: React.ReactN
   const id = `set-${props.label.toLowerCase().replace(/\W+/g, "-")}`;
   return (
     <Row icon={props.icon} label={props.label} hint={props.hint} id={id}>
-      <SwitchPrimitive.Root
-        id={id}
-        checked={props.checked}
-        disabled={props.disabled}
-        onCheckedChange={(v) => props.onChange(v)}
-        className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-ink/18 transition-colors duration-200 data-[checked]:bg-rust data-[disabled]:opacity-45"
-      >
-        <SwitchPrimitive.Thumb className="block size-[18px] translate-x-[3px] rounded-full bg-paper shadow-[0_1px_3px_rgb(20_24_51/0.35)] transition-transform duration-200 ease-[var(--ease-out)] data-[checked]:translate-x-[23px]" />
-      </SwitchPrimitive.Root>
+      <Toggle id={id} checked={props.checked} disabled={props.disabled} onCheckedChange={props.onChange} />
     </Row>
   );
 }
@@ -327,7 +308,7 @@ function ResetFooter() {
             >
               Reset settings
             </button>
-            <button type="button" onClick={() => setAsking(false)} className="h-8 rounded-full px-3.5 text-panel-control font-medium hover:bg-ink/8">
+            <button type="button" onClick={() => setAsking(false)} className="h-8 rounded-full px-3.5 text-panel-control font-medium transition-[background-color,scale] duration-150 ease-[var(--ease-out)] hover:bg-ink/8 active:scale-[0.97]">
               Cancel
             </button>
           </div>
@@ -335,7 +316,7 @@ function ResetFooter() {
       ) : (
         <div className="grid gap-1">
           <h3 className="m-0 hidden text-panel-section font-bold tracking-widest text-sheet-muted uppercase sm:block">Defaults</h3>
-          <button type="button" onClick={() => setAsking(true)} className="h-8 rounded-full px-1 text-left text-panel-control font-medium text-sheet-muted underline decoration-sheet-line underline-offset-4 hover:text-sheet-ink">
+          <button type="button" onClick={() => setAsking(true)} className="h-8 origin-left rounded-full px-1 text-left text-panel-control font-medium text-sheet-muted underline decoration-sheet-line underline-offset-4 transition-[color,text-decoration-color,scale] duration-150 ease-[var(--ease-out)] hover:text-sheet-ink hover:decoration-sheet-ink active:scale-[0.97]">
             Reset to defaults…
           </button>
         </div>

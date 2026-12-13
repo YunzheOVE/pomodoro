@@ -360,7 +360,9 @@ export function drawLeftWall(c: Ctx, L: Geometry, style: LeftWallStyle) {
       drawFramedPrint(c, leftX + (availW - pw) / 2, topY + (botY - topY - ph) / 2, pw, ph, "stars");
     } else {
       const sw = Math.min(availW * 0.92, 130);
-      drawWallShelf(c, leftX + (availW - sw) / 2, topY + (botY - topY) * 0.68, sw, sw / 240);
+      // high on the wall, clear of the stove's top plate, so it reads as hung rather than
+      // resting on the log basket
+      drawWallShelf(c, leftX + (availW - sw) / 2, topY + (botY - topY) * 0.38, sw, sw / 240);
     }
     return;
   }

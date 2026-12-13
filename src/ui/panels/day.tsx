@@ -176,7 +176,7 @@ function NoteField({ now }: { now: number }) {
         maxLength={280}
         rows={2}
         placeholder="Where to pick up, what to start with…"
-        className="w-full resize-none rounded-xl border border-sheet-line bg-white/55 px-3 py-2.5 text-panel-body leading-relaxed text-sheet-ink outline-none placeholder:text-sheet-muted/80 focus-visible:border-ink focus-visible:outline-none"
+        className="w-full resize-none rounded-xl border border-sheet-line bg-white/55 px-3 py-2.5 text-panel-body leading-relaxed text-sheet-ink outline-none transition-colors duration-150 placeholder:text-sheet-muted/80 hover:border-ink/40 hover:bg-white/75 focus-visible:border-ink focus-visible:outline-none"
       />
       <p className="m-0 min-h-[1.25rem] text-panel-note text-sheet-muted" aria-live="polite">
         {draft.trim() ? "It will greet you the next day you open Nook." : ""}

@@ -28,7 +28,7 @@ export function TasksPanel() {
       <div className="grid gap-5">
         <section aria-labelledby="tasks-now" className="grid gap-2.5">
           <Heading id="tasks-now">This focus</Heading>
-          <div className="flex items-center gap-2.5 rounded-2xl border border-sheet-line bg-white/55 py-1.5 pr-2 pl-2 focus-within:border-ink">
+          <div className="flex items-center gap-2.5 rounded-2xl border border-sheet-line bg-white/55 py-1.5 pr-2 pl-2 transition-colors duration-150 focus-within:border-ink hover:border-ink/40">
             <button
               type="button"
               onClick={finishTask}
@@ -100,7 +100,7 @@ export function TasksPanel() {
             aria-label="Add a task"
             maxLength={200}
             autoComplete="off"
-            className="h-10 min-w-0 flex-1 rounded-xl border border-sheet-line bg-white/55 px-3 text-panel-body text-sheet-ink outline-none placeholder:text-sheet-muted/80 focus-visible:border-ink focus-visible:outline-none disabled:opacity-60"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-sheet-line bg-white/55 px-3 text-panel-body text-sheet-ink outline-none transition-colors duration-150 placeholder:text-sheet-muted/80 hover:border-ink/40 hover:bg-white/75 focus-visible:border-ink focus-visible:outline-none disabled:opacity-60"
           />
           <button
             type="submit"
@@ -118,7 +118,7 @@ export function TasksPanel() {
         ) : (
           <ol className="m-0 grid list-none gap-1 p-0" aria-label="Up next">
             {queue.map((task, i) => (
-              <li key={task} data-tasks="item" className="flex min-h-11 items-center gap-0.5 rounded-xl py-0.5 pr-0.5 pl-3 transition-colors duration-150 hover:bg-ink/5">
+              <li key={task} data-tasks="item" className="flex min-h-11 items-center gap-0.5 rounded-xl py-0.5 pr-0.5 pl-3 transition-colors duration-150 hover:bg-ink/5 has-[[data-tasks=pick]:active]:bg-ink/10">
                 {/* the row itself brings the task up to this focus, as does its arrow */}
                 <button
                   type="button"

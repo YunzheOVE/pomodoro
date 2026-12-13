@@ -5,7 +5,7 @@
 import { ChevronDown, Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import { MODES, type Mode, type Session, type Settings } from "@/core/schema";
 import { MODE_LABELS, formatClock, modeLine, roundDots } from "@/core/shell";
-import { adjust, canAdjust, remainingAt, restart, setMode, skip } from "@/core/timer";
+import { adjust, canAdjust, progressAt, remainingAt, restart, setMode, skip } from "@/core/timer";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { act, useNow } from "@/store/nook";
 import { IntentionLine } from "./intention-line";
@@ -25,8 +25,9 @@ export function TimerBar({ session, settings, ready, onToggle }: Props) {
       inert={panelOpen}
       data-geo="bar"
       style={{ transform: lift ? `translateY(${-lift}px)` : undefined }}
-      className={`glass fixed inset-x-2.5 bottom-2.5 z-20 mx-auto grid max-w-[760px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 rounded-[20px] px-3.5 py-2.5 transition-opacity duration-150 sm:inset-x-4 sm:bottom-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:py-2.5 sm:pl-5 sm:pr-3 ${panelOpen ? "pointer-events-none opacity-0" : ""}`}
+      className={`glass-deep fixed inset-x-2.5 bottom-2.5 z-20 mx-auto grid max-w-[760px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 rounded-[20px] px-3.5 py-2.5 transition-opacity duration-200 ease-[var(--ease-out)] sm:inset-x-4 sm:bottom-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:py-3 sm:pl-5 sm:pr-3 ${panelOpen ? "pointer-events-none opacity-0" : ""}`}
     >
+      <Progress session={session} />
       <Clock session={session} />
       <div className="grid min-w-0 gap-1">
         <IntentionLine session={session} ready={ready} />
@@ -45,7 +46,11 @@ export function TimerBar({ session, settings, ready, onToggle }: Props) {
           aria-keyshortcuts="Space"
           className="inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-rust px-3 text-[15px] font-bold text-rust-ink transition-[background-color,scale] duration-200 [text-shadow:none] hover:bg-[#9c4430] min-[360px]:px-5 active:scale-[0.97] disabled:opacity-60 sm:w-[8.5rem] sm:flex-none"
         >
-          {running ? <Pause aria-hidden="true" className="size-4 shrink-0 fill-current" /> : <Play aria-hidden="true" className="size-4 shrink-0 fill-current" />}
+          {/* the two icons share one cell and cross-fade, so Start → Pause swaps instead of blinking */}
+          <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center">
+            <Play data-shown={!running} className={SWAP_ICON} />
+            <Pause data-shown={running} className={SWAP_ICON} />
+          </span>
           {/* the narrowest phones keep the icon; the label stays for screen readers */}
           <span className="max-[359px]:sr-only">{label}</span>
         </button>
@@ -58,19 +63,49 @@ export function TimerBar({ session, settings, ready, onToggle }: Props) {
   );
 }
 
-/** Only this text follows the 4 Hz tick. Tabular figures in a fixed box: the clock never reflows. */
+const SWAP_ICON =
+  "col-start-1 row-start-1 size-4 fill-current transition-[opacity,scale,filter] duration-200 ease-[var(--ease-out)] data-[shown=false]:scale-50 data-[shown=false]:opacity-0 data-[shown=false]:blur-[2px]";
+
+/**
+ * Only this text follows the 4 Hz tick. Tabular figures in a fixed box: the clock never reflows.
+ * The inner span is keyed on what a jump changes (a new session, its length, idle vs under way),
+ * so ±5, Restart, Skip and Start replay a small settle while the plain countdown never does.
+ */
 function Clock({ session }: { session: Session }) {
   const now = useNow();
   const ms = remainingAt(session, now);
+  const jump = `${session.id}|${session.mode}|${session.plannedMs}|${session.status === "idle" ? "idle" : "on"}`;
   return (
     <p
       data-geo="clock"
-      className="m-0 w-[5.6ch] font-display text-[40px] leading-none font-bold tabular-nums tracking-[0.01em] sm:text-[44px]"
+      data-clock-state={session.status}
+      className="m-0 w-[5.6ch] font-display motion-safe:data-[clock-state=paused]:animate-clock-breathe text-[40px] leading-none font-bold tabular-nums tracking-[0.01em] sm:text-[44px] lg:text-[52px]"
       role="timer"
       aria-label={`${formatClock(ms)} left`}
     >
-      {formatClock(ms)}
+      <span key={jump} data-nudge className="inline-block origin-left motion-safe:animate-clock-nudge">
+        {formatClock(ms)}
+      </span>
     </p>
+  );
+}
+
+/**
+ * A hairline along the bar's lower edge that fills as the session runs: ochre for focus, moon
+ * for breaks. Each 4 Hz step eases in 200 ms, inside the tick, so a jump (±5, Restart) glides.
+ */
+function Progress({ session }: { session: Session }) {
+  const now = useNow();
+  const p = progressAt(session, now);
+  const focus = session.mode === "focus";
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-5 bottom-0 h-[3px] overflow-hidden rounded-full bg-white/10">
+      <span
+        data-progress
+        className={`block h-full origin-left rounded-full transition-[scale,opacity] duration-200 ease-[var(--ease-out)] ${focus ? "bg-ochre" : "bg-[#9fb0e8]"} ${session.status === "paused" ? "opacity-55" : ""}`}
+        style={{ scale: `${p} 1` }}
+      />
+    </span>
   );
 }
 
@@ -89,7 +124,7 @@ function ModeMenu({ session, settings, ready }: { session: Session; settings: Se
           <span className="truncate text-[15px] font-medium leading-none">{modeLine(session, settings)}</span>
           <span className="flex gap-1.5" aria-hidden="true">
             {Array.from({ length: total }, (_, i) => (
-              <span key={i} className={`size-[7px] rounded-full border border-on-room/70 ${i < done ? "bg-ochre border-ochre" : ""}`} />
+              <span key={i} className={`size-[7px] rounded-full border border-on-room/70 transition-[background-color,border-color,scale] duration-300 ease-[var(--ease-out)] ${i < done ? "scale-110 border-ochre bg-ochre" : ""}`} />
             ))}
           </span>
         </span>

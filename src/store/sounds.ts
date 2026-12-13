@@ -73,6 +73,8 @@ type SoundInput = {
 let lastInput: SoundInput | null = null;
 let file: File | null = null;
 let contextStatus: AudioStatus = "locked";
+/** The link whose player has started this visit (see refresh). */
+let linkStarted: string | null = null;
 
 function markFailed(id: SoundId | "link", failed: boolean) {
   const previous = loadState.get();
@@ -120,7 +122,13 @@ function refresh() {
 
   const previous = musicEmbed.get();
   const src = /^https?:\/\//i.test(sounds.musicLink.trim()) ? embedUrl(sounds.musicLink) : null;
-  const enabled = Boolean(src && audible && !quiet && contextStatus === "playing");
+  // The link's player starts with the mix (a running session, or the panel open), but once it
+  // has started it keeps playing when the panel closes or the timer idles or pauses: it is music
+  // you chose, it has its own pause button, and unmounting it would restart the track from the
+  // top. Mute, a new or cleared link, or a failure stops it.
+  if (src !== linkStarted) linkStarted = null;
+  if (src && audible && !quiet && contextStatus === "playing") linkStarted = src;
+  const enabled = Boolean(src && linkStarted === src && !quiet && contextStatus === "playing");
   if (previous.src !== src || previous.enabled !== enabled) {
     if (previous.src !== src) markFailed("link", false);
     musicEmbed.set({ ...previous, src, enabled });

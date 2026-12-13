@@ -191,6 +191,9 @@ try {
   for (const [w, h] of [[1440, 900], [390, 844]]) {
     const l = run(`async page => {${H}
       await page.setViewportSize({ width: ${w}, height: ${h} });
+      // headless Chromium can't play real YouTube embeds (they report an error within a second),
+      // so a quiet stand-in page plays the part: this checks Nook's player, not YouTube's
+      await page.route('**/www.youtube-nocookie.com/embed/jfKfPfyJRdk**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>player</title>' }));
       await fresh(page);
       await openSounds(page);
       const s = sheet(page);
@@ -207,13 +210,23 @@ try {
       await page.screenshot({ path: SHOTS + '/${w}-link-invalid.png' });
       await field.fill('https://www.youtube.com/watch?v=jfKfPfyJRdk');
       r.saved = (await store(page, 'nook:sounds')).musicLink;
-      await closeSheet(page);
       const player = page.locator('[data-geo=player]');
-      r.idle = await player.isVisible();
-      await page.locator('[data-geo=primary]').click();
       await player.waitFor({ timeout: 5000 }).catch(() => {});
+      // the same iframe element, not a remounted one that would restart the track
+      const frameSrc = () => player.locator('iframe').evaluate((el) => (el.__nookTag ??= Math.random())).catch(() => null);
+      const started = await frameSrc();
+      await closeSheet(page);
+      // music you started keeps playing when the panel closes, even with the timer idle
+      r.afterClose = await player.isVisible();
+      r.beforeClose = !!started;
+      await page.locator('[data-geo=primary]').click();
+      await page.waitForTimeout(300);
+      await page.locator('[data-geo=primary]').click(); // pause: the player stays, the same iframe keeps going
+      await page.waitForTimeout(300);
+      r.survivesPause = (await player.isVisible()) && (await frameSrc()) === started;
+      await page.locator('[data-geo=primary]').click();
       r.player = await player.isVisible();
-      const pb = await player.boundingBox(), bar = await page.locator('[data-geo=bar]').boundingBox(), nav = await page.locator('[data-geo=nav]').boundingBox();
+      const pb = await player.boundingBox({ timeout: 3000 }).catch(() => null), bar = await page.locator('[data-geo=bar]').boundingBox(), nav = await page.locator('[data-geo=nav]').boundingBox();
       const overlap = (x, y) => x && y && x.x < y.x + y.width && y.x < x.x + x.width && x.y < y.y + y.height && y.y < x.y + x.height;
       r.clear = !!pb && !overlap(pb, bar) && !overlap(pb, nav);
       await page.screenshot({ path: SHOTS + '/${w}-player.png' });
@@ -222,7 +235,7 @@ try {
     const tag = w > 900 ? "desktop" : "phone";
     check(`${tag}: an invalid link says so`, l.invalid && l.ariaInvalid === "true");
     check(`${tag}: the link note swaps text without moving rows`, l.steady);
-    check(`${tag}: a valid link saves and plays in the corner once sound plays, clear of the bar and nav`, l.saved.includes("jfKfPfyJRdk") && !l.idle && l.player && l.clear, JSON.stringify(l));
+    check(`${tag}: a valid link plays in the corner, keeps playing after the panel closes and through a pause, clear of the bar and nav`, l.saved.includes("jfKfPfyJRdk") && l.afterClose && l.survivesPause && l.player && l.clear, JSON.stringify(l));
   }
 
   // ---- the chip: mute by click and by M ----

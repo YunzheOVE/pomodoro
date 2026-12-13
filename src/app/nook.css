@@ -51,6 +51,12 @@
   --text-panel-control: 0.875rem;
   --text-panel-body: 0.9375rem;
   --ease-out-soft: var(--ease-out);
+  /* the clock: a paused clock breathes so "paused" reads at a glance, not only in the mode line;
+     a jump in time (±5, Restart, Skip, Start) gives it a small settle */
+  --animate-clock-breathe: clock-breathe 2.4s ease-in-out infinite;
+  --animate-clock-nudge: clock-nudge 0.36s cubic-bezier(0.23, 1, 0.32, 1);
+  @keyframes clock-breathe { 50% { opacity: 0.45; } }
+  @keyframes clock-nudge { 0% { scale: 1; } 35% { scale: 1.06; } 70% { scale: 0.99; } 100% { scale: 1; } }
 }
 
 @utility nook-panel {
@@ -86,6 +92,18 @@
   text-shadow: var(--room-shadow);
 }
 
+/* the timer bar's glass: the same lit edge, tinted with the room's ink so the clock stays
+   readable over the bright rust rug it sits on */
+@utility glass-deep {
+  background: linear-gradient(to bottom, rgb(31 37 71 / 0.5), rgb(20 24 51 / 0.62));
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid var(--veil-line);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 18px 40px -18px rgb(8 10 26 / 0.75);
+  color: var(--on-room);
+  text-shadow: var(--room-shadow);
+}
+
 /* controls inside glass use plain tints, never a second blur */
 @utility tint {
   background: var(--veil-tint);
@@ -116,7 +134,11 @@ body {
 ::selection { background: color-mix(in oklab, var(--ochre) 55%, transparent); color: var(--ink-deep); }
 :focus-visible { outline: 2px solid var(--ochre); outline-offset: 3px; }
 .nook-panel :focus-visible { outline-color: var(--sheet-ink); }
-button { cursor: pointer; }
+/* Base UI renders radios and switches as spans: give every control-like role the pointer, and
+   keep a click on its label from starting a text selection */
+button, [role="radio"], [role="switch"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="option"], [role="checkbox"] { cursor: pointer; }
+[role="radio"], [role="switch"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="option"] { user-select: none; -webkit-user-select: none; }
+:is(button, [role="radio"], [role="switch"], [role="tab"])[disabled], [aria-disabled="true"] { cursor: default; }
 
 @media (pointer: coarse) {
   /* Safari zooms when focusing text fields smaller than 16px. */

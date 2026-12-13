@@ -67,7 +67,7 @@ export function TopBar({ roomName, muted, onMute, onFullscreen, away }: Props) {
           <h1 data-geo="room-name" data-away={away} className="m-0 font-display text-[17px] leading-none font-bold whitespace-nowrap [text-shadow:var(--room-shadow)] sm:text-[26px]">
             {roomName}
           </h1>
-          <SoundChip muted={muted} onMute={onMute} />
+          <SoundChip muted={muted} onMute={onMute} away={away} />
         </div>
         <nav aria-label="Panels" data-geo="nav" data-away={away} className="glass pointer-events-auto ml-auto flex items-center gap-0 rounded-full px-2 py-0.5 sm:gap-0.5 sm:p-1">
           {NAV.map(({ id, label, icon: Icon }) => (
@@ -119,7 +119,7 @@ const CHIP = {
  * Mute by default; while sound waits for a tap after a reload it resumes instead, and when
  * Web Audio failed it retries. Grows to the right only (desktop), so nothing else moves.
  */
-function SoundChip({ muted, onMute }: { muted: boolean; onMute: () => void }) {
+function SoundChip({ muted, onMute, away }: { muted: boolean; onMute: () => void; away: boolean }) {
   const status = useAudioStatus();
   const session = useSession();
   const pauseOnBreak = useSounds()?.pauseOnBreak ?? false;
@@ -127,27 +127,31 @@ function SoundChip({ muted, onMute }: { muted: boolean; onMute: () => void }) {
   const state = chipState(status, muted, playing);
   const { icon: Icon, text, title } = CHIP[state];
   const alert = state === "locked" || state === "failed";
+  // a wrapper fades it with the header while focusing (unless it is asking for a tap), so the
+  // fade's transition doesn't replace the chip's own press and colour transitions
   return (
-    <button
-      type="button"
-      data-geo="sound"
-      data-state={state}
-      onClick={() => {
-        resumeAudio(); // inside the click: browsers only start audio from one
-        if (!alert) onMute();
-      }}
-      aria-pressed={alert ? undefined : state === "muted"}
-      aria-keyshortcuts="M"
-      // the name starts with the visible label, so voice control can say it
-      aria-label={alert ? text : `${text}, mute`}
-      title={title}
-      className="glass inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-medium transition-[background-color,box-shadow,scale] duration-200 ease-[var(--ease-out)] active:scale-[0.97] data-[state=failed]:shadow-[inset_0_0_0_1.5px_var(--rust)] data-[state=locked]:shadow-[inset_0_0_0_1.5px_var(--ochre)] sm:w-[6.75rem] sm:px-3 data-[state=failed]:sm:w-auto data-[state=locked]:sm:w-auto"
-    >
-      <Icon aria-hidden="true" className="size-4 shrink-0" />
-      {/* phones show the icon only (the nav needs the room); its ring marks a tap or a retry */}
-      <span aria-hidden="true" className="hidden whitespace-nowrap sm:inline">
-        {text}
-      </span>
-    </button>
+    <span data-away={away && !alert} className="inline-flex">
+      <button
+        type="button"
+        data-geo="sound"
+        data-state={state}
+        onClick={() => {
+          resumeAudio(); // inside the click: browsers only start audio from one
+          if (!alert) onMute();
+        }}
+        aria-pressed={alert ? undefined : state === "muted"}
+        aria-keyshortcuts="M"
+        // the name starts with the visible label, so voice control can say it
+        aria-label={alert ? text : `${text}, mute`}
+        title={title}
+        className="glass inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-medium transition-[background-color,box-shadow,scale] duration-200 ease-[var(--ease-out)] hover:bg-white/20 active:scale-[0.97] active:bg-white/26 data-[state=failed]:shadow-[inset_0_0_0_1.5px_var(--rust)] data-[state=locked]:shadow-[inset_0_0_0_1.5px_var(--ochre)] sm:w-[6.75rem] sm:px-3 data-[state=failed]:sm:w-auto data-[state=locked]:sm:w-auto"
+      >
+        <Icon aria-hidden="true" className="size-4 shrink-0" />
+        {/* phones show the icon only (the nav needs the room); its ring marks a tap or a retry */}
+        <span aria-hidden="true" className="hidden whitespace-nowrap sm:inline">
+          {text}
+        </span>
+      </button>
+    </span>
   );
 }
